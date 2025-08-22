@@ -1,0 +1,16 @@
+# Ignore virtual environments
+venv/
+.env/
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Ignore data files (large and regenerated)
+data/*.parquet
+data/*.csv
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
