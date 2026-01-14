@@ -1,20 +1,32 @@
+# .github/workflows/daily-prices-and-movers.yml
 name: Daily Prices + Movers
 
 on:
   schedule:
-    # 01:10 UTC Tue–Sat  (≈ 6:10 pm PT Mon–Fri)
     - cron: "10 1 * * 2-6"
   workflow_dispatch: {}
-
-concurrency:
-  group: daily-prices-and-movers
-  cancel-in-progress: false
 
 jobs:
   run-prices-and-movers:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
+      # Show where we are and what files exist
+      - name: Show repo tree
+        run: |
+          pwd
+          ls -la
+          echo "---- recursive ----"
+          ls -R | sed -n '1,400p'
+
+      # If your project is in a subfolder (e.g., StockPrices), set it here.
+      # Otherwise, leave WORKDIR as "." (repo root).
+      - name: Set working dir env
+        run: echo "WORKDIR=." >> $GITHUB_ENV
+        # If you see your files under StockPrices/, change the line above to:
+        # run: echo "WORKDIR=./StockPrices" >> $GITHUB_ENV
 
       - uses: actions/setup-python@v5
         with:
@@ -24,15 +36,17 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-pip-
 
       - name: Install deps
+        working-directory: ${{ env.WORKDIR }}
         run: |
           if [ -f requirements.txt ]; then pip install -r requirements.txt; else pip install pandas pyarrow yfinance supabase python-dotenv; fi
 
       - name: Run daily prices ETL
+        working-directory: ${{ env.WORKDIR }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
